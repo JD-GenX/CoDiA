@@ -1,0 +1,109 @@
+training_config:
+  wandb_project: "zimage_eval"
+  wandb_name: "zimage_eval_run"
+  seed: 203
+  output_dir: ${oc.env:OUTPUT_DIR,./outputs/eval}
+  logging_dir: ${oc.env:OUTPUT_DIR,./outputs/eval}/logs
+  loss_save_dir: ${oc.env:OUTPUT_DIR,./outputs/eval}/logs
+  max_train_steps: 500000
+  optimizer: "adamw"
+  learning_rate: 1e-4
+  adam_beta1: 0.9
+  adam_beta2: 0.99
+  adam_epsilon: 1e-8
+  adam_weight_decay: 0.0
+  mixed_precision: "bf16"
+  report_to: "wandb"
+  gradient_checkpointing: false
+  num_train_epochs: 1
+  num_validation_images: 1
+  max_eval_samples: null
+  lr_scheduler: "constant"
+  lr_warmup_steps: 0
+  lr_num_cycles: 1
+  lr_power: 1.0
+  resume_from_checkpoint: null
+  validation_steps: 1
+  checkpointing_steps: 999999
+  drop_t5_rate: 1.0
+  discrete_timestep: false
+  mask_weight_type: 'log'
+  gradient_accumulation_steps: 1
+  ema_deepspeed_config_file: scripts/accelerate_configs/zero3.json
+  ema_decay: 0.999
+  save_loss_history: false
+
+model_config:
+  denoiser_type: "zimage"
+
+  denoiser_config:
+    zimage_path: ${oc.env:ZIMAGE_DIR,./ckpt/z_image_merged_lora}
+    turbo_steps: 10
+    gradient_checkpointing: true
+    lora_config:
+      r: 256
+      lora_alpha: 256
+      init_lora_weights: "gaussian"
+      target_modules:
+        - "to_q"
+        - "to_k"
+        - "to_v"
+        - "to_out.0"
+        - "w1"
+        - "w2"
+        - "w3"
+
+  exchange_pretrained_qwen_model: true
+  pretrained_lvlm_name_or_path: ${oc.env:LVLM_CKPT,./ckpt/checkpoint-122000}/univa
+  ema_pretrained_lvlm_name_or_path: ${oc.env:LVLM_CKPT,./ckpt/checkpoint-122000}/univa
+  pretrained_denoiser_name_or_path: ${oc.env:ZIMAGE_DIR,./ckpt/z_image_merged_lora}
+  pretrained_siglip_name_or_path: null
+  pretrained_qwen_model_path: ${oc.env:QWEN_VL_DIR,./ckpt/Qwen3-VL-Instruct}
+
+  pretrained_mlp2_path: ${oc.env:LVLM_CKPT,./ckpt/checkpoint-122000}/denoise_projector.bin
+  pretrained_mlp3_path: null
+  pretrained_siglip_mlp_path: null
+
+  zimage_lora_path: ${oc.env:LVLM_CKPT,./ckpt/checkpoint-122000}/zimage_lora
+
+  guidance_scale: 1.0
+  validation_guidance_scale: 2.0
+  validation_cfg_warmup_steps: 0
+  zimage_cfg_text_scale: 0.4
+  zimage_cfg_image_scale: 0.8
+
+  filter_prompt_only: false
+  dual_te_fusion: true
+  strip_title_from_mlp: false
+
+  only_tune_mlp2: false
+  with_tune_mlp2: false
+  only_tune_mlp3: false
+  with_tune_mlp3: false
+  only_tune_siglip_mlp: false
+  with_tune_siglip_mlp: false
+  with_tune_qwen: false
+  joint_ref_feature: false
+  only_use_t5: false
+  only_tune_image_branch: false
+  flux_lora_path: null
+  train_flux_lora: false
+
+  flux_train_layer_idx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56]
+  vae_fp32: true
+  compile_flux: false
+  compile_qwen2p5vl: true
+
+dataset_config:
+  padding_side: "left"
+  ocr_enhancer: false
+  dataset_type: qwen2p5vl
+  min_pixels: 200704
+  max_pixels: 200704
+  anyres: 'any_1ratio'
+  data_txt: ${oc.env:EVAL_DATA,./data/eval_dataset.json}
+  batch_size: 1
+  num_workers: 1
+  height: 800
+  width: 800
+  pin_memory: true
