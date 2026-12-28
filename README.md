@@ -4,7 +4,7 @@
 
 CoDiA jointly generates an **ad title** and an **ad image** from a product image, a product description, and a **pool of selling points**. It plans what the title should say and what the image should show so the two convey complementary information.
 
-[Model weights](https://huggingface.co/WendellH/CoDiA) · [Environment](#1-set-up-the-environment) · [Download](#2-download-the-weights) · [Inputs](#3-prepare-the-product-inputs) · [Inference](#4-run-inference) · [Outputs](#5-inspect-the-results) · [Troubleshooting](inference/merged_dm/README.md#troubleshooting)
+[**Interactive demo**](https://huggingface.co/spaces/WendellH/CoDiA) · [Model weights](https://huggingface.co/WendellH/CoDiA) · [Environment](#1-set-up-the-environment) · [Download](#2-download-the-weights) · [Inputs](#3-prepare-the-product-inputs) · [Inference](#4-run-inference) · [Outputs](#5-inspect-the-results) · [Troubleshooting](inference/merged_dm/README.md#troubleshooting)
 
 ![CoDiA plans an ad title and visual priors, reviews them with SEC, and renders the paired image. During training, a CTR reward model ranks image-title pairs.](assets/codia-method.png)
 
@@ -22,7 +22,9 @@ CoDiA uses a **Cooperative Diffusion–Autoregressive** framework to generate th
 
 For preference alignment, the paper introduces **Multimodal Group Relative Policy Optimization (MGRPO)**. A click-through rate (CTR) reward model ranks complete image-title pairs for the same product. Both the AR planner and the DM renderer learn from the pair-level feedback.
 
-This repository provides **inference for one product per run on a single GPU**. You can supply your own product information without an evaluation dataset.
+The [Hugging Face demo](https://huggingface.co/spaces/WendellH/CoDiA) lets you compare a product photo with the generated ad image, read the paired title, and inspect how SEC revised the plan. It shows a recorded inference run and lets you prepare your own inputs in the browser.
+
+For new image-title pairs, this repository provides **inference for one product per run on a single GPU**. You can supply your own product information without an evaluation dataset.
 
 ## 1. Set up the environment
 
@@ -71,21 +73,14 @@ Use [run.sh](inference/merged_dm/run.sh) for inference. The DM renderer already 
 
 ### Download from Hugging Face
 
-The [verified model revision](https://huggingface.co/WendellH/CoDiA/tree/44558fa40b66796e257eadd83d3e3743796281d2) contains **40 model and configuration files totaling 71.56 GB**. The model repository is private and requires read access. Allow additional space for caches and outputs. If you already have both checkpoints, go to [Weight directory layout](#weight-directory-layout).
+The [public model repository](https://huggingface.co/WendellH/CoDiA) contains **40 model and configuration files totaling 71.56 GB**. You can download the weights without signing in. Allow additional space for caches and outputs. If you already have both checkpoints, go to [Weight directory layout](#weight-directory-layout).
 
-The `codia` environment includes the Hugging Face CLI. Sign in with an account that can read the model repository. If prompted, enter a [read token](https://huggingface.co/settings/tokens) in the terminal. If you are already signed in, use `hf auth whoami` to check the active account.
-
-```bash
-hf auth login
-hf auth whoami
-```
-
-Choose an empty directory for the first download. The following commands pin the model revision and verify all files against the included SHA-256 manifest.
+The `codia` environment includes the Hugging Face CLI. Choose an empty directory for the first download. The following commands pin the [verified revision](https://huggingface.co/WendellH/CoDiA/tree/11af0e09914c202c1208f0ca0f13096053c06d3f) and verify all files against the included SHA-256 manifest.
 
 ```bash
 export WORK="${WORK:-$HOME/codia-work}"
 export WEIGHTS_DIR="$WORK/weights"
-export CODIA_REVISION="44558fa40b66796e257eadd83d3e3743796281d2"
+export CODIA_REVISION="11af0e09914c202c1208f0ca0f13096053c06d3f"
 
 hf download WendellH/CoDiA \
   --revision "$CODIA_REVISION" \
@@ -98,9 +93,8 @@ Once all 40 entries report `OK`, proceed to [input preparation](#3-prepare-the-p
 For an offline GPU server, download on a connected machine and copy the entire directory to the server. Set `WEIGHTS_DIR` to the destination and run `(cd "$WEIGHTS_DIR" && sha256sum -c SHA256SUMS)` again.
 
 <details>
-<summary>Resolve access errors, interrupted downloads, or failed checksums</summary>
+<summary>Resume an interrupted download or replace a file that failed verification</summary>
 
-- For a `401`, `403`, or repository lookup error, check `hf auth whoami` and confirm that the same account can open the model page in a browser.
 - If the transfer stops, rerun the download and verification commands with the same directory and revision.
 - To replace one file, substitute its relative path from `SHA256SUMS` for `checkpoint-122000/univa/config.json` below.
 
@@ -165,6 +159,8 @@ Keep all seven `univa/` shards, three Transformer shards, and four text encoder 
 <a name="3-prepare-a-product-image"></a>
 
 ## 3. Prepare the product inputs
+
+To use the [demo](https://huggingface.co/spaces/WendellH/CoDiA), choose a product image, enter its description and selling points, and export the input ZIP. Extract both files into the same directory, set `EVAL_DATA` to the full path of `single.json`, and [run inference](#4-run-inference). Alternatively, create the input locally with the Python example below.
 
 | Paper input | JSON field | What to supply |
 | --- | --- | --- |
