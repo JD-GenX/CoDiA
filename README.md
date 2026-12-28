@@ -6,9 +6,13 @@ CoDiA jointly generates an **ad title** and an **ad image** from a product image
 
 [Model weights](https://huggingface.co/WendellH/CoDiA) · [Environment](#1-set-up-the-environment) · [Download](#2-download-the-weights) · [Inputs](#3-prepare-the-product-inputs) · [Inference](#4-run-inference) · [Outputs](#5-inspect-the-results) · [Troubleshooting](inference/merged_dm/README.md#troubleshooting)
 
+![CoDiA plans an ad title and visual priors, reviews them with SEC, and renders the paired image. During training, a CTR reward model ranks image-title pairs.](assets/codia-method.png)
+
+**Figure 2. CoDiA overview.** The left and center show how the AR planner and DM renderer generate a coordinated image-title pair. The right shows how MGRPO uses feedback on complete pairs to train both models.
+
 ## Joint Ad Image-Title Generation
 
-Consider the humidifier in Figure 2 of the paper. Its **ad title**, “6L Large Capacity Quiet Operation Humidifier”, appears alongside the image. The **visual text** inside the image highlights other selling points, including smart humidity control and UVC sterilization.
+In the humidifier example above, the **ad title** highlights the six-liter capacity and quiet operation. The **visual text** inside the ad image covers other selling points, including smart humidity control and UVC sterilization.
 
 CoDiA uses a **Cooperative Diffusion–Autoregressive** framework to generate the pair $\mathcal{A} = (T, I_a)$ from multimodal product information $\mathcal{P} = (I_p, D, \mathcal{S})$.
 
