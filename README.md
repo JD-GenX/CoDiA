@@ -2,19 +2,23 @@
 
 **[AAAI 2027] When Images Speak with Titles: Cooperative Diffusion and Autoregressive Models for Multimodal Advertisement Generation**
 
-CoDiA turns a product photo and a product title into an **800 × 800 advertisement**. An autoregressive model drafts the ad copy and scene description, then reviews and revises them. A projector maps the model's hidden states to the conditioning space of Z-Image, which renders the product, scene, and text together.
+CoDiA jointly generates an **ad title** and an **ad image** from a product image, a product description, and a **pool of selling points**. It plans what the title should say and what the image should show so the two convey complementary information.
 
-This repository supports **one product per run on a single GPU**. You can use your own image without an evaluation dataset. Download the weights separately from [WendellH/CoDiA on Hugging Face](https://huggingface.co/WendellH/CoDiA). The model repository is currently private and requires read access.
+[Model weights](https://huggingface.co/WendellH/CoDiA) · [Environment](#1-set-up-the-environment) · [Download](#2-download-the-weights) · [Inputs](#3-prepare-the-product-inputs) · [Inference](#4-run-inference) · [Outputs](#5-inspect-the-results) · [Troubleshooting](inference/merged_dm/README.md#troubleshooting)
 
-[Environment](#1-set-up-the-environment) · [Weights](#2-download-the-weights) · [Input](#3-prepare-a-product-image) · [Inference](#4-run-inference) · [Results](#5-inspect-the-results) · [Troubleshooting](inference/merged_dm/README.md#troubleshooting)
+## Joint Ad Image-Title Generation
 
-| Component | Path under `WEIGHTS_DIR` | Role |
-| --- | --- | --- |
-| Autoregressive model (AR) | `checkpoint-122000/univa/` | Qwen2.5-VL reads the image and title, writes the copy, and reviews the draft. |
-| Projector | `checkpoint-122000/denoise_projector.bin` | A two-layer network maps 3,584-dimensional features to 2,560 dimensions. |
-| Diffusion model (DM) | `z_image_merged_lora_3/` | The merged Transformer generates the image using the accompanying text encoder, tokenizer, VAE, and scheduler. |
+Consider the humidifier in Figure 2 of the paper. Its **ad title**, “6L Large Capacity Quiet Operation Humidifier”, appears alongside the image. The **visual text** inside the image highlights other selling points, including smart humidity control and UVC sterilization.
 
-**Use [run.sh](inference/merged_dm/run.sh) for inference.** The DM already includes the trained LoRA weights. The launcher disables the separate adapter in the evaluation configuration so the model applies those weights only once.
+CoDiA uses a **Cooperative Diffusion–Autoregressive** framework to generate the pair $\mathcal{A} = (T, I_a)$ from multimodal product information $\mathcal{P} = (I_p, D, \mathcal{S})$.
+
+1. **Autoregressive-based semantic planning.** The autoregressive semantic planner (AR planner, Qwen2.5-VL) jointly generates the ad title $T$ and visual priors $V$. The visual priors comprise a background prompt and visual text selected from the pool of selling points $\mathcal{S}$.
+2. **Self-Evaluation Coordination (SEC).** The same AR planner checks the title and visual priors for contextual consistency, information redundancy, and semantic consistency. It can revise the plan before image synthesis.
+3. **Diffusion-based visual rendering.** An MLP projector maps the planner’s hidden states into the conditioning space of the diffusion-based visual renderer (DM renderer, Z-Image). The renderer uses the plan, product image, and selected visual text to synthesize the ad image $I_a$.
+
+For preference alignment, the paper introduces **Multimodal Group Relative Policy Optimization (MGRPO)**. A click-through rate (CTR) reward model ranks complete image-title pairs for the same product. Both the AR planner and the DM renderer learn from the pair-level feedback.
+
+This repository provides **inference for one product per run on a single GPU**. You can supply your own product information without an evaluation dataset.
 
 ## 1. Set up the environment
 
@@ -53,9 +57,17 @@ To test the source checksums, dependency pins, and input helper using only Pytho
 
 ## 2. Download the weights
 
+| Component | Path under `WEIGHTS_DIR` | Contents |
+| --- | --- | --- |
+| AR planner | `checkpoint-122000/univa/` | Qwen2.5-VL weights, tokenizer, and processor |
+| MLP projector | `checkpoint-122000/denoise_projector.bin` | Two-layer projection from 3,584 to 2,560 dimensions |
+| DM renderer | `z_image_merged_lora_3/` | Merged Z-Image Transformer, text encoder, tokenizer, VAE, and scheduler |
+
+Use [run.sh](inference/merged_dm/run.sh) for inference. The DM renderer already includes the trained LoRA weights. The launcher disables the separate adapter so it applies those weights only once.
+
 ### Download from Hugging Face
 
-The [verified model revision](https://huggingface.co/WendellH/CoDiA/tree/44558fa40b66796e257eadd83d3e3743796281d2) contains **40 model and configuration files totaling 71.56 GB**. Allow additional space for caches and outputs. If you already have both checkpoints, go to [Weight directory layout](#weight-directory-layout).
+The [verified model revision](https://huggingface.co/WendellH/CoDiA/tree/44558fa40b66796e257eadd83d3e3743796281d2) contains **40 model and configuration files totaling 71.56 GB**. The model repository is private and requires read access. Allow additional space for caches and outputs. If you already have both checkpoints, go to [Weight directory layout](#weight-directory-layout).
 
 The `codia` environment includes the Hugging Face CLI. Sign in with an account that can read the model repository. If prompted, enter a [read token](https://huggingface.co/settings/tokens) in the terminal. If you are already signed in, use `hf auth whoami` to check the active account.
 
@@ -77,7 +89,7 @@ hf download WendellH/CoDiA \
   (cd "$WEIGHTS_DIR" && sha256sum -c SHA256SUMS)
 ```
 
-Once all 40 entries report `OK`, proceed to [input preparation](#3-prepare-a-product-image). The files are ready to use without extraction or another LoRA merge.
+Once all 40 entries report `OK`, proceed to [input preparation](#3-prepare-the-product-inputs). The files are ready to use without extraction or another LoRA merge.
 
 For an offline GPU server, download on a connected machine and copy the entire directory to the server. Set `WEIGHTS_DIR` to the destination and run `(cd "$WEIGHTS_DIR" && sha256sum -c SHA256SUMS)` again.
 
@@ -146,20 +158,41 @@ $WEIGHTS_DIR/
 
 Keep all seven `univa/` shards, three Transformer shards, and four text encoder shards. The launcher builds a Qwen2.5-VL configuration and index in each run directory and links to the original shards. You do not need a separate Qwen download. In a new shell, reactivate `codia` and restore `WORK`, `TOOL`, `WEIGHTS_DIR`, and `COMPAT_LIBS` if you use the patched copy.
 
-## 3. Prepare a product image
+<a name="3-prepare-a-product-image"></a>
 
-Set `IMAGE` to a local product photo and replace `TITLE` with your product title. The reference workflow uses Chinese product titles and ad copy.
+## 3. Prepare the product inputs
+
+| Paper input | JSON field | What to supply |
+| --- | --- | --- |
+| Product image $I_p$ | `f_path_trans` | A local image that clearly shows the product. |
+| Product description $D$ | `sku_title_cn` | The product name and factual attributes from its listing. CoDiA generates the ad title separately. |
+| Pool of selling points $\mathcal{S}$ | `word_list` | A JSON array of short phrases. The planner is prompted to choose up to three for the visual text. The pool can contain more than three. |
+
+The example below adapts the humidifier in Figure 2. The checkpoint uses Chinese product descriptions and selling points. Replace the image, description, and selling points together for your product. Run this block from the repository root.
 
 ```bash
 export IMAGE="$WORK/product.png"
-export TITLE="Replace with your product title and key features"
 export EVAL_DATA="$WORK/inputs/single.json"
 
-python "$TOOL/make_input.py" \
-  --image "$IMAGE" --title "$TITLE" --output "$EVAL_DATA"
+python - "$IMAGE" "$EVAL_DATA" <<'PY'
+import json
+import sys
+from pathlib import Path
+from inference.merged_dm.make_input import make_record
+
+image, output = map(Path, sys.argv[1:])
+description = "家用卧室智能无雾加湿器，6L大容量，静音运行"
+selling_points = ["6L大容量", "智能恒湿", "UVC除菌", "静音运行", "7重净化除菌"]
+
+record = make_record(image, description)
+record["word_list"] = selling_points
+output.parent.mkdir(parents=True, exist_ok=True)
+with output.open("x", encoding="utf-8") as f:
+    json.dump([record], f, ensure_ascii=False, indent=2)
+PY
 ```
 
-[make_input.py](inference/merged_dm/make_input.py) checks that the image decodes and writes a new single-item JSON file. Choose another path if the file already exists. Add `--reference /path/to/reference.png` to supply a separate comparison image. Otherwise the comparison panel repeats the input photo. If you already have a [compatible input file](inference/merged_dm/README.md#input-format), set `EVAL_DATA` to its path.
+[make_record](inference/merged_dm/make_input.py) checks the image and fills in the other fields. The `make_input.py` CLI takes the product description through `--title` and leaves `word_list` empty. The example above sets the pool explicitly and writes a new single-item JSON file. If you already have a [compatible input file](inference/merged_dm/README.md#input-format), point `EVAL_DATA` to it.
 
 ## 4. Run inference
 
@@ -179,19 +212,44 @@ The GPU must have no active compute processes, less than 64 MiB in use, zero uti
 
 ## 5. Inspect the results
 
-Open **`$RUN_DIR/generated/predicted_images/0000.png`** to see the generated advertisement. The default run produces an 800 × 800 RGB image in 30 denoising steps.
+The two outputs of a run are the **generated ad title** and its **paired ad image**.
+
+| Output | Where to find it under `$RUN_DIR/generated/` |
+| --- | --- |
+| Ad title $T$ | In `titles_comparison.json`, read the text between `<title>` and `</title>` in the first record’s `pred_title`. |
+| Ad image $I_a$ | Open `predicted_images/0000.png`, an 800 × 800 RGB image generated in 30 denoising steps. |
+
+### Extract the generated ad title
+
+The `pred_title` field stores the entire plan. Its `<prompt>` block contains the background prompt and selected visual text. In the example above, `gt_title` simply repeats the input product description. The following command extracts the generated ad title and prints the path to its paired image.
+
+```bash
+python - "$RUN_DIR/generated" <<'PY'
+import json
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+plan = json.loads((root / "titles_comparison.json").read_text(encoding="utf-8"))[0]["pred_title"]
+title = re.search(r"<title>(.*?)</title>", plan, re.DOTALL).group(1).strip()
+print("Ad title", title)
+print("Ad image", root / "predicted_images/0000.png")
+PY
+```
+
+### Check the run
 
 | Path relative to `RUN_DIR` | What to check |
 | --- | --- |
-| `generated/titles_comparison.json` | Final copy and scene description from the AR model |
 | `generated/concat_images/0000.png` | Input, generated image, and reference from left to right |
-| `audit.json` | Tensor matches, review rounds, projector calls, image digest, and completion status |
+| `audit.json` | Initial and final plans (`ar_initial` and `ar_final`), SEC rounds, tensor matches, and completion status |
 | `effective.yaml` and `environment.json` | Resolved configuration, package versions, and patch checks |
 | `generation.log` | Model loading and generation diagnostics |
 
-Look for `complete=true`, `dm_adapter=null`, and `dm_steps=30` in `audit.json`. The expected tensor match counts are 729 for the AR model, 4 for the projector, and 521 for the DM Transformer.
+Look for `complete=true`, `dm_adapter=null`, and `dm_steps=30` in `audit.json`. The expected tensor match counts are 729 for the AR planner, 4 for the MLP projector, and 521 for the DM renderer’s Transformer.
 
-In two runs of the same sample on the same server with identical weights and seeds, the final prompt, first-step conditioning, and initial noise matched. Both PNG files were byte-identical. This check covers a single input and environment. See the [inference guide](inference/merged_dm/README.md) for the generation settings and how to compare runs.
+We ran one reference sample with an empty selling point pool twice on the same server, using the same weights and seeds. The final ad title, visual priors, first-step conditioning, and initial noise matched. Both PNG files were byte-identical. See the [inference guide](inference/merged_dm/README.md) for the generation settings and how to compare runs.
 
 ## License and acknowledgments
 
