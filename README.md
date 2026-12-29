@@ -4,9 +4,20 @@
 
 CoDiA jointly generates an **ad title** and an **ad image** from a product image, a product description, and a **pool of selling points**. It plans what the title should say and what the image should show so the two convey complementary information.
 
-[**Paper (PDF)**](https://arxiv.org/pdf/2612.44930) · [**Interactive demo**](https://huggingface.co/spaces/WendellH/CoDiA) · [**Model weights**](https://huggingface.co/WendellH/CoDiA) · [**Citation**](#citation)
-
-[Environment](#1-set-up-the-environment) · [Download](#2-download-the-weights) · [Inputs](#3-prepare-the-product-inputs) · [Inference](#4-run-inference) · [Outputs](#5-inspect-the-results) · [CTR Reward Model](#ctr-reward-model) · [Troubleshooting](inference/merged_dm/README.md#troubleshooting)
+<p align="center">
+  <a href="https://arxiv.org/pdf/2612.44930"><img src="assets/nav/paper.svg" alt="Paper (PDF)"></a>
+  <a href="https://huggingface.co/spaces/WendellH/CoDiA"><img src="assets/nav/demo.svg" alt="Interactive demo"></a>
+  <a href="https://huggingface.co/WendellH/CoDiA"><img src="assets/nav/weights.svg" alt="Model weights"></a>
+  <a href="#citation"><img src="assets/nav/citation.svg" alt="Citation"></a>
+  <br>
+  <a href="#1-set-up-the-environment"><img src="assets/nav/environment.svg" alt="Environment"></a>
+  <a href="#2-download-the-weights"><img src="assets/nav/download.svg" alt="Download"></a>
+  <a href="#3-prepare-the-product-inputs"><img src="assets/nav/inputs.svg" alt="Inputs"></a>
+  <a href="#4-run-inference"><img src="assets/nav/inference.svg" alt="Inference"></a>
+  <a href="#5-inspect-the-results"><img src="assets/nav/outputs.svg" alt="Outputs"></a>
+  <a href="#ctr-reward-model"><img src="assets/nav/reward.svg" alt="CTR Reward Model"></a>
+  <a href="inference/merged_dm/README.md#troubleshooting"><img src="assets/nav/troubleshooting.svg" alt="Troubleshooting"></a>
+</p>
 
 ![CoDiA plans an ad title and visual priors, reviews them with SEC, and renders the paired image. During training, a CTR reward model ranks image-title pairs.](assets/codia-method.png)
 

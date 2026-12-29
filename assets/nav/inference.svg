@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="94" height="31" viewBox="0 -1 94 31">
+  <title>Inference</title>
+  <style>@media (prefers-color-scheme: dark) { svg > rect { fill: #161D27; stroke: #374151; } g { stroke: #A4B8D1; } text { fill: #E6EDF3; } }</style>
+  <rect x=".5" y=".5" width="93" height="28" rx="7" fill="#F6F8FA" stroke="#D0D7DE"/>
+  <g transform="translate(9 6.5) scale(.6667)" fill="none" stroke="#455872" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">
+    <path d="m13.5 2-10 12H11l-.5 8 10-12H13l.5-8Z"/>
+  </g>
+  <text x="30" y="19" fill="#242F40" textLength="56" lengthAdjust="spacingAndGlyphs" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="12.5" font-weight="600">Inference</text>
+</svg>
