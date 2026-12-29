@@ -4,7 +4,7 @@
 
 CoDiA jointly generates an **ad title** and an **ad image** from a product image, a product description, and a **pool of selling points**. It plans what the title should say and what the image should show so the two convey complementary information.
 
-[**Interactive demo**](https://huggingface.co/spaces/WendellH/CoDiA) · [Model weights](https://huggingface.co/WendellH/CoDiA) · [Environment](#1-set-up-the-environment) · [Download](#2-download-the-weights) · [Inputs](#3-prepare-the-product-inputs) · [Inference](#4-run-inference) · [Outputs](#5-inspect-the-results) · [Troubleshooting](inference/merged_dm/README.md#troubleshooting)
+[**Interactive demo**](https://huggingface.co/spaces/WendellH/CoDiA) · [Model weights](https://huggingface.co/WendellH/CoDiA) · [Environment](#1-set-up-the-environment) · [Download](#2-download-the-weights) · [Inputs](#3-prepare-the-product-inputs) · [Inference](#4-run-inference) · [Outputs](#5-inspect-the-results) · [CTR Reward Model](#ctr-reward-model) · [Troubleshooting](inference/merged_dm/README.md#troubleshooting)
 
 ![CoDiA plans an ad title and visual priors, reviews them with SEC, and renders the paired image. During training, a CTR reward model ranks image-title pairs.](assets/codia-method.png)
 
@@ -23,8 +23,6 @@ CoDiA uses a **Cooperative Diffusion–Autoregressive** framework to generate th
 For preference alignment, the paper introduces **Multimodal Group Relative Policy Optimization (MGRPO)**. A click-through rate (CTR) reward model ranks complete image-title pairs for the same product. Both the AR planner and the DM renderer learn from the pair-level feedback.
 
 The [Hugging Face demo](https://huggingface.co/spaces/WendellH/CoDiA) lets you compare a product photo with the generated ad image, read the paired title, and inspect how SEC revised the plan. It shows a recorded inference run and lets you prepare your own inputs in the browser.
-
-For new image-title pairs, this repository provides **inference for one product per run on a single GPU**. You can supply your own product information without an evaluation dataset.
 
 ## 1. Set up the environment
 
@@ -73,7 +71,7 @@ Use [run.sh](inference/merged_dm/run.sh) for inference. The DM renderer already 
 
 ### Download from Hugging Face
 
-The [public model repository](https://huggingface.co/WendellH/CoDiA) contains **40 model and configuration files totaling 71.56 GB**. You can download the weights without signing in. Allow additional space for caches and outputs. If you already have both checkpoints, go to [Weight directory layout](#weight-directory-layout).
+The [generation checkpoints](https://huggingface.co/WendellH/CoDiA) contain **40 model and configuration files totaling 71.56 GB**. You can download them without signing in. If you already have the generation weights, check the [directory layout](#weight-directory-layout).
 
 The `codia` environment includes the Hugging Face CLI. Choose an empty directory for the first download. The following commands pin the [verified revision](https://huggingface.co/WendellH/CoDiA/tree/11af0e09914c202c1208f0ca0f13096053c06d3f) and verify all files against the included SHA-256 manifest.
 
@@ -250,6 +248,28 @@ PY
 Look for `complete=true`, `dm_adapter=null`, and `dm_steps=30` in `audit.json`. The expected tensor match counts are 729 for the AR planner, 4 for the MLP projector, and 521 for the DM renderer’s Transformer.
 
 We ran one reference sample with an empty selling point pool twice on the same server, using the same weights and seeds. The final ad title, visual priors, first-step conditioning, and initial noise matched. Both PNG files were byte-identical. See the [inference guide](inference/merged_dm/README.md) for the generation settings and how to compare runs.
+
+## CTR Reward Model
+
+The CTR Reward Model is built on Qwen3-VL. The weights are available at [`reward_models/checkpoint-49000`](https://huggingface.co/WendellH/CoDiA/tree/main/reward_models/checkpoint-49000) and [`reward_models/checkpoint-24000`](https://huggingface.co/WendellH/CoDiA/tree/main/reward_models/checkpoint-24000).
+
+To rank ads for the same product, save the image–title pairs in `pairs.json`.
+
+```json
+[{"id": "lamp", "candidates": [
+  {"image": "a.png", "title": "三档调光，阅读更舒适"},
+  {"image": "b.png", "title": "柔和暖光，点亮床头"}
+]}]
+```
+
+Run the following commands from the repository root in a fresh Python 3.10 environment.
+
+```bash
+python -m pip install -r inference/reward_model/requirements.txt
+MODEL=reward_models/checkpoint-24000
+hf download WendellH/CoDiA --include "$MODEL/*" --local-dir ./weights
+python inference/reward_model/rank.py --model-dir "./weights/$MODEL" --input pairs.json --output rankings.json
+```
 
 ## License and acknowledgments
 
