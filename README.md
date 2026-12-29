@@ -254,3 +254,7 @@ We ran one reference sample with an empty selling point pool twice on the same s
 ## License and acknowledgments
 
 See [LICENSE](LICENSE) and [NOTICE](NOTICE) for the code license and attribution. [Third-party notices](THIRD_PARTY_NOTICES.md) cover upstream code and model weights. The [Apache 2.0 license](LICENSES/Apache-2.0.txt) is included in the repository.
+
+## Copyright & Licensing
+
+© JD.COM. All rights reserved. The datasets and code provided in this repository are licensed exclusively for academic research purposes. Commercial use, reproduction, or distribution requires express written permission from JD.COM. Unauthorized commercial use constitutes a violation of these terms and is strictly prohibited.
