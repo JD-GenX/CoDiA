@@ -4,7 +4,9 @@
 
 CoDiA jointly generates an **ad title** and an **ad image** from a product image, a product description, and a **pool of selling points**. It plans what the title should say and what the image should show so the two convey complementary information.
 
-[**Interactive demo**](https://huggingface.co/spaces/WendellH/CoDiA) · [Model weights](https://huggingface.co/WendellH/CoDiA) · [Environment](#1-set-up-the-environment) · [Download](#2-download-the-weights) · [Inputs](#3-prepare-the-product-inputs) · [Inference](#4-run-inference) · [Outputs](#5-inspect-the-results) · [CTR Reward Model](#ctr-reward-model) · [Troubleshooting](inference/merged_dm/README.md#troubleshooting)
+[**Paper (PDF)**](https://arxiv.org/pdf/2612.44930) · [**Interactive demo**](https://huggingface.co/spaces/WendellH/CoDiA) · [**Model weights**](https://huggingface.co/WendellH/CoDiA) · [**Citation**](#citation)
+
+[Environment](#1-set-up-the-environment) · [Download](#2-download-the-weights) · [Inputs](#3-prepare-the-product-inputs) · [Inference](#4-run-inference) · [Outputs](#5-inspect-the-results) · [CTR Reward Model](#ctr-reward-model) · [Troubleshooting](inference/merged_dm/README.md#troubleshooting)
 
 ![CoDiA plans an ad title and visual priors, reviews them with SEC, and renders the paired image. During training, a CTR reward model ranks image-title pairs.](assets/codia-method.png)
 
@@ -269,6 +271,25 @@ python -m pip install -r inference/reward_model/requirements.txt
 MODEL=reward_models/checkpoint-24000
 hf download WendellH/CoDiA --include "$MODEL/*" --local-dir ./weights
 python inference/reward_model/rank.py --model-dir "./weights/$MODEL" --input pairs.json --output rankings.json
+```
+
+## Citation
+
+If you use CoDiA in your research, please cite [our paper](https://arxiv.org/abs/2612.44930).
+
+```bibtex
+@misc{huang2026imagesspeaktitlescooperative,
+  title         = {When Images Speak with Titles: Cooperative Diffusion and Autoregressive Models for Multimodal Advertisement Generation},
+  author        = {Wenhong Huang and Shen Zhang and Jiahao Fan and Weizhen Wang and
+                   Ke Cao and Haohan Wang and Yexing Xu and Wei Feng and
+                   Yuxin Qin and Ao Ma and Yuhao Luo and Jinyuan Zhao and
+                   Zheng Zhang and Jingjing Lv and Changping Peng and Fangjun Huang},
+  year          = {2026},
+  eprint        = {2612.44930},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.44930}
+}
 ```
 
 ## License and acknowledgments
